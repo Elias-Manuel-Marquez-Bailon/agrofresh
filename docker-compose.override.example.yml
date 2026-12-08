@@ -1,16 +1,20 @@
 # SOLO PARA DESARROLLO LOCAL.
 # Cópialo como docker-compose.override.yml (está en .gitignore) y Docker Compose
-# lo aplicará automáticamente. Expone MySQL y el backend al host para que puedas
-# conectarte desde IntelliJ / DataGrip / Workbench o probar la API directamente.
+# lo aplicará automáticamente. Publica el frontend y el backend en el host para
+# probar sin el proxy inverso.
 #
 #   cp docker-compose.override.example.yml docker-compose.override.yml
+#   docker network create proxy-net ; docker network create db-net
 #
+# Para usar tu MySQL instalada en Windows pon en .env: DB_HOST=host.docker.internal
 # NO uses este archivo en la instancia de AWS.
 services:
-  db:
-    ports:
-      - "3307:3306"   # 3307 en el host para no chocar con un MySQL local
-
   backend:
     ports:
       - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    ports:
+      - "3000:80"
