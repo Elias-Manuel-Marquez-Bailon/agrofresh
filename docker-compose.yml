@@ -32,7 +32,10 @@ services:
       - db-net
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        APP_ENV: ${APP_ENV:?Define APP_ENV (test o prod)}
     image: agrofresh-frontend:${APP_ENV}
     container_name: agrofresh-${APP_ENV}-frontend
     restart: unless-stopped

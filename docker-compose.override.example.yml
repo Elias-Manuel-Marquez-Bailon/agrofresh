@@ -16,5 +16,8 @@ services:
       - "host.docker.internal:host-gateway"
 
   frontend:
+    build:
+      args:
+        APP_ENV: local
     ports:
       - "3000:80"
