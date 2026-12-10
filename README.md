@@ -13,24 +13,31 @@ Los pequeños productores venden a intermediarios que se quedan con gran parte d
 | Backend | Spring Boot 3 · Java 17 · Maven · Spring Security + JWT · Spring Data JPA · Validation · Lombok · springdoc-openapi (Swagger) |
 | Frontend | React · Vite · React Router · Axios (interceptor JWT) · Recharts · Tailwind CSS |
 | Base de datos | MySQL 8 |
-| Despliegue | Docker Compose (db · backend · frontend con Nginx → proxy `/api`) |
+| Despliegue | Docker Compose (backend · frontend con Nginx → proxy `/api`) detrás de un proxy inverso HTTPS, MySQL compartida |
 | CI/CD | Jenkins (Jenkinsfile) en instancia Ubuntu de AWS |
 
 ## Arquitectura
 ```
- Navegador ──► :80  Nginx (frontend)
-                    ├── /        → SPA React (archivos estáticos)
-                    └── /api/*   → backend:8080 (Spring Boot)
-                                       └── db:3306 (MySQL, solo red interna)
+ Internet ──► :443 proxy inverso HTTPS (Nginx + certbot, red proxy-net)
+                 └── agrofresh-<entorno>-frontend:80  Nginx
+                        ├── /        → SPA React (archivos estáticos)
+                        ├── /api/*   → backend:8080 (Spring Boot, red privada "app")
+                        └── /swagger-ui.html, /v3/api-docs → backend:8080
+                                          └── mysql-compartida:3306 (red db-net)
 ```
-Solo el puerto **80** se expone al exterior. MySQL y el backend viven en la red interna de Docker.
+Ningún contenedor de AgroFresh publica puertos en el host: solo el proxy inverso (80/443) es accesible desde fuera.
+
+## Flujo de ramas y despliegue
+`main` (subida inicial, ya no se modifica) → `develop` ──[PR]──► `test` ──[PR]──► `prod`
+
+Jenkins (job Multibranch) despliega solo `test` y `prod`, cada una con su `.env` guardado como credencial (`agrofresh-env-test`, `agrofresh-env-prod`) y su propia base de datos (`agrofresh_test`, `agrofresh_prod`). El pipeline corre los tests del backend y, si fallan, no despliega.
 
 ## Estructura del monorepo
 ```
 .
-├── docker-compose.yml                  # producción (sin 3306 expuesto)
-├── docker-compose.override.example.yml # solo local: expone 3307 y 8080
-├── Jenkinsfile                         # (Fase 7)
+├── docker-compose.yml                  # test/prod: sin puertos publicados
+├── docker-compose.override.example.yml # solo local: publica 3000 y 8080
+├── Jenkinsfile                         # pipeline test/prod
 ├── .env.example                        # plantilla de variables de entorno
 ├── db/init.sql                         # esquema + admin + categorías
 ├── backend/                            # proyecto Maven (abrir con IntelliJ IDEA)
@@ -46,11 +53,17 @@ Flujo de pedidos: `PENDIENTE → ACEPTADO → EN_CAMINO → ENTREGADO` (o `CANCE
 
 ## Puesta en marcha con Docker
 ```bash
-cp .env.example .env          # y edita las contraseñas y JWT_SECRET
+docker network create proxy-net
+docker network create db-net
+cp .env.example .env          # APP_ENV, datos de la BD, JWT_SECRET...
 docker compose up -d --build
 ```
-- App: http://localhost
-- Swagger: http://localhost/api/swagger-ui.html
+La base de datos no se crea sola: en la MySQL compartida crea la base del entorno y carga el esquema:
+```bash
+mysql -u root -p -e "CREATE DATABASE agrofresh_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p agrofresh_test < db/init.sql
+```
+- Swagger: `https://<dominio>/swagger-ui.html`
 
 ### Credenciales iniciales
 | Rol | Email | Password |
@@ -59,14 +72,12 @@ docker compose up -d --build
 
 ⚠️ Cámbiala tras el primer inicio de sesión.
 
-> `init.sql` solo se ejecuta la primera vez que se crea el volumen. Para reiniciar la BD desde cero: `docker compose down -v`.
-
 ### Desarrollo local
 ```bash
 cp docker-compose.override.example.yml docker-compose.override.yml
-docker compose up -d db       # MySQL en localhost:3307
+docker compose up -d --build  # frontend en :3000, backend en :8080
 ```
-Luego ejecuta el backend desde IntelliJ y el frontend con `npm run dev` (ver `backend/README.md` y `frontend/README.md`).
+O sin Docker: ejecuta el backend desde IntelliJ y el frontend con `npm run dev` (ver `backend/README.md` y `frontend/README.md`).
 
 ## Fases del proyecto
 - [x] Fase 0 — Estructura, docker-compose, init.sql
