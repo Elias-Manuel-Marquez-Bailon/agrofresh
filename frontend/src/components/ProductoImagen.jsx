@@ -5,7 +5,9 @@ import { iconoCategoria } from '../utils/categorias'
 export default function ProductoImagen({ producto, className = '' }) {
   const [fallo, setFallo] = useState(false)
   // El backend ya devuelve la ruta completa: /api/productos/{id}/imagen?v=...
-  const url = producto.imagenUrl
+  const url = producto.imagenUrl?.startsWith('/api/')
+    ? `${import.meta.env.BASE_URL}${producto.imagenUrl.slice(1)}`
+    : producto.imagenUrl
 
   if (!url || fallo) {
     return (

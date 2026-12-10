@@ -9,6 +9,8 @@ COPY . .
 # Vacía = el frontend llama a "/api" en el mismo dominio (proxy de Nginx)
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
+ARG APP_ENV=local
+ENV APP_ENV=$APP_ENV
 RUN npm run build
 
 # ---------- Etapa 2: Nginx sirviendo los estáticos ----------
