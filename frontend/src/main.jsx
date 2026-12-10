@@ -6,9 +6,11 @@ import { CarritoProvider } from './context/CarritoContext'
 import App from './App'
 import './index.css'
 
+const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <AuthProvider>
         <CarritoProvider>
           <App />

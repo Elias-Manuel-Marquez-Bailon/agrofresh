@@ -13,6 +13,10 @@ El backend debe estar corriendo en `http://localhost:8080`. Vite reenvía todas 
 peticiones a `/api` hacia ese puerto (ver `vite.config.js`), así que no hace falta
 configurar CORS ni URLs.
 
+En Docker local el frontend conserva la raíz `/`. Para despliegues, `APP_ENV=test`
+construye los recursos bajo `/agrofresh-test/` y `APP_ENV=prod` bajo `/agrofresh/`;
+el proxy HTTPS compartido quita ese prefijo antes de enviar la solicitud al contenedor.
+
 ## Scripts
 
 | Comando           | Qué hace                              |

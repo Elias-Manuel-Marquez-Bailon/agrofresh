@@ -13,19 +13,24 @@ Los pequeños productores venden a intermediarios que se quedan con gran parte d
 | Backend | Spring Boot 3 · Java 17 · Maven · Spring Security + JWT · Spring Data JPA · Validation · Lombok · springdoc-openapi (Swagger) |
 | Frontend | React · Vite · React Router · Axios (interceptor JWT) · Recharts · Tailwind CSS |
 | Base de datos | MySQL 8 |
-| Despliegue | Docker Compose (backend · frontend con Nginx → proxy `/api`) detrás de un proxy inverso HTTPS, MySQL compartida |
+| Despliegue | Docker Compose (backend · frontend con Nginx → proxy `/api`) detrás de un proxy HTTPS compartido, MySQL compartida |
 | CI/CD | Jenkins (Jenkinsfile) en instancia Ubuntu de AWS |
 
 ## Arquitectura
 ```
- Internet ──► :443 proxy inverso HTTPS (Nginx + certbot, red proxy-net)
+ Internet ──► https://elias-mb.duckdns.org/agrofresh[-test]/ (Nginx compartido)
                  └── agrofresh-<entorno>-frontend:80  Nginx
                         ├── /        → SPA React (archivos estáticos)
                         ├── /api/*   → backend:8080 (Spring Boot, red privada "app")
                         └── /swagger-ui.html, /v3/api-docs → backend:8080
                                           └── mysql-compartida:3306 (red db-net)
 ```
-Ningún contenedor de AgroFresh publica puertos en el host: solo el proxy inverso (80/443) es accesible desde fuera.
+Ningún contenedor de AgroFresh publica puertos en el host: solo el proxy inverso (80/443) es accesible desde fuera. El proxy comparte el dominio raíz y elimina el prefijo `/agrofresh/` o `/agrofresh-test/` antes de enviar cada solicitud al frontend; el build ajusta recursos, rutas y API al prefijo de su entorno.
+
+| Entorno | URL |
+|---|---|
+| Test | `https://elias-mb.duckdns.org/agrofresh-test/` |
+| Producción | `https://elias-mb.duckdns.org/agrofresh/` |
 
 ## Flujo de ramas y despliegue
 `main` (subida inicial, ya no se modifica) → `develop` ──[PR]──► `test` ──[PR]──► `prod`
@@ -63,7 +68,7 @@ La base de datos no se crea sola: en la MySQL compartida crea la base del entorn
 mysql -u root -p -e "CREATE DATABASE agrofresh_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u root -p agrofresh_test < db/init.sql
 ```
-- Swagger: `https://<dominio>/swagger-ui.html`
+- Swagger: `https://elias-mb.duckdns.org/agrofresh/swagger-ui.html` (prod) o `https://elias-mb.duckdns.org/agrofresh-test/swagger-ui.html` (test).
 
 ### Credenciales iniciales
 | Rol | Email | Password |

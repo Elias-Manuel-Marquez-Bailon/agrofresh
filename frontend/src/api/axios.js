@@ -5,7 +5,7 @@ export const USUARIO_KEY = 'agrofresh_usuario'
 
 // baseURL "/api": en desarrollo lo resuelve el proxy de Vite y en Docker, Nginx.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || `${import.meta.env.BASE_URL}api`,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -26,7 +26,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !esAuth) {
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(USUARIO_KEY)
-      window.location.href = '/login'
+      window.location.href = `${import.meta.env.BASE_URL}login`
     }
     return Promise.reject(error)
   },
